@@ -19,6 +19,7 @@ corpus/ 逐字稿 ──► data/rules.json（1,956 條，未做語義合併）
 | `SYSTEM.md` | 交易系統本體（無逐句出處；隱藏 `<!--R-xxxx-->` 供核對） |
 | `bot/gooaye_bot.py` | 互動／單次問答；`ANTHROPIC_API_KEY` 有就用 Claude 整理，沒有就離線輸出對應段落與命中準則 |
 | `bot/build_prompt.py` → `dist/gooaye_robot_prompt.md` | 可直接貼進 Claude Project 的機器人提示（不需要 API） |
+| `web/build_web.py` → `web/index.html` | 單檔網頁版，本機雙擊開啟；可載入自己的 `data/rules.json` 看命中準則與原文，可選填自己的 API 金鑰讓 Claude 整理（金鑰只留在分頁）。改了 SYSTEM.md 後重跑 build_web.py |
 | `learn/trace.py` | 要核對時才用：`trace.py R-1446`、`--ep 720 停損`、`--check` |
 | `learn/ingest.py` | 新集數更新（見檔頭與 `learn/EXTRACTION_SPEC.md`） |
 | `learn/backtest.py` | 市場結果回測（需自備價格 CSV） |
