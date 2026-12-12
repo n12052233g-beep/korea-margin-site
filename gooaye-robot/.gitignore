@@ -1,0 +1,4 @@
+corpus/
+data/rules.json
+docs/RULES_index.md
+__pycache__/
