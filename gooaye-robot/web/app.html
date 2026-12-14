@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>謝孟恭機器人</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1b;--mut:#6b6b66;--ln:#dcdcd5;--ac:#1f5f4a;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecece6;--mut:#9a9a92;--ln:#33332f;--ac:#6fcfa8;--card:#1f1f1d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 90px}h1{font-size:1.25rem;margin:.2em 0}.sub,.tag,.warn{color:var(--mut);font-size:.85rem}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:14px;margin:12px 0}
+input[type=text]{flex:1;min-width:200px;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+button{padding:9px 16px;border:1px solid var(--ac);background:var(--ac);color:#fff;border-radius:8px;font:inherit;cursor:pointer}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}pre{white-space:pre-wrap;font:inherit;margin:0}
+.q{border-left:3px solid var(--ln);padding-left:10px;color:var(--mut);font-size:.9rem;margin:.3em 0}.h{font-weight:600;margin:.8em 0 .2em}
+.me{background:var(--ac);color:#fff;border-radius:10px;padding:8px 12px;margin:14px 0 4px;display:inline-block}
+details{margin:.2em 0}summary{cursor:pointer}
+</style></head><body><div class="wrap">
+<h1>謝孟恭機器人</h1>
+<div class="sub">只依據 Gooaye 逐字稿萃取的「部位控制／加減碼／停損」準則。不是謝孟恭本人，不給買賣建議；逐字稿沒講的就說沒講；選股／基本面尚未系統性萃取。</div>
+<div class="box"><div class="row"><input id="q" type="text" placeholder="例：槓桿要開多少？現在跟以前差在哪？財報前要不要減碼？" autofocus><button id="go">問</button></div>
+<div class="row" style="margin-top:8px"><label class="tag"><input id="own" type="checkbox" checked> 只看他自己的話／操作（排除 QA 回答他人、轉述）</label><span class="tag" id="st"></span></div></div>
+<div id="log"></div></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let hist=[];
+fetch('/api/status').then(r=>r.json()).then(s=>{$('st').textContent=`準則 ${s.rules} 條｜${s.ai?'Claude 整理已啟用':'未設定 API 金鑰：顯示檢索結果'}`});
+async function srcOf(id,el){const r=await (await fetch('/api/rule/'+id)).json();el.innerHTML=r.occ.map(o=>`<div class="q">EP${o.ep} ${esc(o.date)}［${esc(o.type)}］<br>${esc(o.quote)}</div>`).join('')}
+async function ask(){const q=$('q').value.trim();if(!q)return;$('go').disabled=true;$('q').value='';
+const log=$('log');log.insertAdjacentHTML('afterbegin',`<div class="me">${esc(q)}</div><div class="box" id="cur">查詢中…</div>`);
+try{const r=await (await fetch('/api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,own:$('own').checked,history:hist})})).json();
+if(r.error)throw new Error(r.error);let h='';if(r.note)h+=`<div class="warn">${esc(r.note)}</div>`;
+if(r.ai){h+=`<pre>${esc(r.ai)}</pre>`;hist.push({role:'user',content:q},{role:'assistant',content:r.ai});hist=hist.slice(-8)}
+else h+='<div class="warn">以下是檢索結果，不是 AI 整理。</div>'+r.secs.map(s=>`<details open><summary class="tag">系統對應段落</summary><pre>${esc(s)}</pre></details>`).join('');
+if(r.ai&&r.secs.length)h+=`<details><summary class="tag">系統對應段落</summary>${r.secs.map(s=>`<pre>${esc(s)}</pre>`).join('')}</details>`;
+if(r.has_rules){const g={};r.rules.forEach(x=>(g[x.era]??=[]).push(x));
+h+='<div class="h">命中準則（依時期）</div>'+(Object.keys(g).length?Object.keys(g).sort().map(k=>`<div class="tag">${k}</div>`+g[k].sort((a,b)=>a.ep-b.ep).map(x=>`<div style="margin:.3em 0"><span class="tag">${x.id} EP${x.ep}｜${esc(x.type)}｜${esc(x.action)}</span><br>${esc(x.trigger)}${x.numbers?`<span class="tag">｜數字：${esc(x.numbers)}</span>`:''}<details ontoggle="if(this.open&&!this.dataset.l){this.dataset.l=1;srcOf('${x.id}',this.querySelector('div'))}"><summary class="tag">原文（核對用）</summary><div></div></details></div>`).join('')).join(''):'逐字稿／準則庫沒有講到這個。')}
+else h+='<div class="warn">找不到 data/rules.json，只搜了 SYSTEM.md。</div>';
+$('cur').outerHTML=`<div class="box">${h}</div>`}catch(e){$('cur').outerHTML=`<div class="box warn">失敗：${esc(e.message)}</div>`}
+$('go').disabled=false;$('q').focus()}
+$('go').onclick=ask;$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)ask()};
+</script></body></html>
