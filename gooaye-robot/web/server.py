@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """謝孟恭機器人：本機網頁服務（只綁 127.0.0.1，資料與金鑰都留在你的電腦）。
-  python3 web/server.py            → 開 http://localhost:8000
+  python3 web/server.py            → 開 http://localhost:8765
 環境變數：ANTHROPIC_API_KEY（可選，有就用 Claude 整理；沒有就顯示檢索結果）
-          GOOAYE_MODEL（可選，預設 claude-sonnet-5-5）　PORT（可選，預設 8000）
+          GOOAYE_MODEL（可選，預設 claude-sonnet-5-5）　PORT（可選，預設 8765；被占用會自動往後找）
 需要：data/rules.json（準則庫；沒有的話只能搜 SYSTEM.md）、corpus/（只有 /ep 搜逐字稿用得到）。
 """
 import json, os, re, sys, pathlib, collections
@@ -55,7 +55,14 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: self.send(500, json.dumps({'error': str(e)}, ensure_ascii=False))
 
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 8000))
+    import socket, webbrowser, threading
+    port = int(os.environ.get('PORT', 8765))
+    for p in range(port, port + 20):                      # 該位置被占用就往後找
+        with socket.socket() as s:
+            if s.connect_ex(('127.0.0.1', p)) != 0: port = p; break
+    else: sys.exit(f'{port}–{port+19} 都被占用，請用 PORT=其他數字 重試')
     print(f'準則 {len(RULES)} 條｜Claude：{"已啟用" if os.environ.get("ANTHROPIC_API_KEY") else "未設定金鑰（離線檢索）"}')
-    if not HAS_RULES: print('※ 找不到 data/rules.json：只能搜 SYSTEM.md。把 zip 裡的 RULES.json 複製成 data/rules.json 後重啟。')
-    print(f'打開 http://localhost:{port}'); ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()
+    if not HAS_RULES: print('※ 找不到 data/rules.json：只能搜 SYSTEM.md。先執行 setup_data.py，再重啟。')
+    url = f'http://localhost:{port}'; print('打開', url, '（Ctrl+C 結束）')
+    if not os.environ.get('NO_BROWSER'): threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()

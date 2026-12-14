@@ -24,9 +24,9 @@ python3 setup_data.py 你的路徑/gooaye-claude-package.zip
 
 ## 4. 啟動
 - Mac/Linux：`./run_web.sh`　　Windows：雙擊 `run_web.bat`
-- 瀏覽器開 **http://localhost:8000**
+- 會自動開瀏覽器；沒開就手動輸入畫面上印出的網址（預設 **http://localhost:8765**，被占用會自動換下一個）
 
-只綁 `127.0.0.1`，同一個網路的其他人連不到。換 port：`PORT=9000 ./run_web.sh`。
+只綁 `127.0.0.1`，同一個網路的其他人連不到。換 port：`PORT=9000 ./run_web.sh；Windows：set PORT=9000 後再 run_web.bat`。
 
 ## 常見問題
 - 頁面右上顯示「準則 0 條」→ 步驟 2 沒做，或 `data/rules.json` 不在 `gooaye-robot/data/`。
